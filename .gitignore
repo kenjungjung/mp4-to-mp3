@@ -1,0 +1,7 @@
+dist/
+build/
+assets/
+__pycache__/
+*.spec.bak
+*.pyc
+.claude/

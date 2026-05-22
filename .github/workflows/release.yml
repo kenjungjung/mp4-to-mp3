@@ -1,0 +1,94 @@
+name: Build & Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Generate icons
+        run: python make_icon.py
+
+      - name: Build exe
+        run: pyinstaller app.spec
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MP4toMP3-windows
+          path: dist/MP4toMP3.exe
+
+  build-mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip3 install -r requirements.txt
+
+      - name: Generate icons
+        run: python3 make_icon.py
+
+      - name: Build app
+        run: pyinstaller app.spec
+
+      - name: Zip app bundle
+        run: cd dist && zip -r MP4toMP3-mac.zip MP4toMP3.app
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MP4toMP3-mac
+          path: dist/MP4toMP3-mac.zip
+
+  release:
+    needs: [build-windows, build-mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: MP4toMP3-windows
+
+      - name: Download macOS artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: MP4toMP3-mac
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "MP4 to MP3 ${{ github.ref_name }}"
+          body: |
+            ## ダウンロード
+
+            | OS | ファイル |
+            |----|---------|
+            | Windows | `MP4toMP3.exe` |
+            | macOS | `MP4toMP3-mac.zip` |
+
+            ## 使い方
+            詳しくは [README](https://github.com/${{ github.repository }}#readme) をご覧ください。
+          files: |
+            MP4toMP3.exe
+            MP4toMP3-mac.zip
+          draft: false
+          prerelease: false
